@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NetPulse Tamil Nadu — Colleges &amp; Districts Network Speed Map</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <aside id="sidebar">
+    <div class="brand-header">
+      <h1>NetPulse Tamil Nadu</h1>
+      <p class="subtitle" id="subtitleText">Colleges &amp; Districts mapped by mobile network speed.</p>
+    </div>
+
+    <div class="search-box">
+      <input
+        type="text"
+        id="searchInput"
+        placeholder="Search college or town (e.g., KPR, PSG, VIT, Arasur)..."
+        onkeydown="if (event.key === 'Enter') searchRegion()"
+      />
+      <button type="button" onclick="searchRegion()">Find</button>
+      <button type="button" class="gps-btn" title="Use My GPS Location" onclick="locateUser()">GPS</button>
+    </div>
+
+    <div class="dropdown-row">
+      <select id="collegeDropdown" onchange="jumpToPlace(this.value)">
+        <option value="">Colleges in TN...</option>
+      </select>
+      <select id="districtDropdown" onchange="jumpToPlace(this.value)">
+        <option value="">Districts in TN...</option>
+      </select>
+    </div>
+
+    <div class="filter-section">
+      <div class="filter-bar" id="placeTypeBar">
+        <button type="button" class="filter-btn active" data-type="ALL" onclick="setPlaceTypeFilter('ALL')">All</button>
+        <button type="button" class="filter-btn" data-type="college" onclick="setPlaceTypeFilter('college')">Colleges</button>
+        <button type="button" class="filter-btn" data-type="district" onclick="setPlaceTypeFilter('district')">Districts</button>
+        <button type="button" class="filter-btn tn-view-btn" onclick="viewFullTamilNadu()">TN View</button>
+      </div>
+
+      <div class="filter-bar" id="carrierFilterBar">
+        <button type="button" class="filter-btn active" data-carrier="ALL" onclick="setCarrierFilter('ALL')">All Sims</button>
+        <button type="button" class="filter-btn" data-carrier="Jio" onclick="setCarrierFilter('Jio')">Jio</button>
+        <button type="button" class="filter-btn" data-carrier="Airtel" onclick="setCarrierFilter('Airtel')">Airtel</button>
+        <button type="button" class="filter-btn" data-carrier="Vi" onclick="setCarrierFilter('Vi')">Vi</button>
+        <button type="button" class="filter-btn" data-carrier="BSNL" onclick="setCarrierFilter('BSNL')">BSNL</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title" id="regionTitle">KPR Institute of Engineering &amp; Tech, Arasur</div>
+          <span class="coord-label" id="coordLabel">11.076°N, 77.142°E</span>
+        </div>
+        <span class="type-pill" id="placeTypeBadge">College Campus</span>
+      </div>
+      <div id="rankingList"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Live Speed Test &amp; Campus Updater</span>
+        <button type="button" class="secondary" onclick="resetData()">Reset Data</button>
+      </div>
+
+      <div class="speedtest-box">
+        <button type="button" class="speedtest-btn" id="runTestBtn" onclick="runCustomSpeedTest()">
+          Run Built-In Speed Test
+        </button>
+        <div class="progress-track" id="progressTrack">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <div id="testStatus">Self-built multi-edge engine — works locally &amp; on mobile data</div>
+      </div>
+
+      <form class="form-grid" onsubmit="addReading(event)">
+        <input
+          type="text"
+          id="customPlaceName"
+          placeholder="Campus / Area Name (optional)"
+          style="grid-column: span 2;"
+        />
+        <select id="carrierSelect" required>
+          <option value="Jio">Jio</option>
+          <option value="Airtel">Airtel</option>
+          <option value="Vi">Vi</option>
+          <option value="BSNL">BSNL</option>
+        </select>
+        <select id="techSelect" required>
+          <option value="5G">5G</option>
+          <option value="4G">4G</option>
+        </select>
+        <input type="number" id="downInput" placeholder="Download (Mbps)" min="0.1" step="0.1" required />
+        <input type="number" id="upInput" placeholder="Upload (Mbps)" min="0.1" step="0.1" required />
+        <input type="number" id="pingInput" placeholder="Ping (ms)" min="1" step="1" required style="grid-column: span 2;" />
+        <button type="submit">Save Speed Test to Map</button>
+      </form>
+    </div>
+  </aside>
+
+  <main id="mapWrapper">
+    <div id="mapTopBar">
+      <div id="mapStatusBadge">Initializing Satellite Map...</div>
+    </div>
+
+    <div id="map"></div>
+
+    <div id="vectorControls" class="vector-controls" hidden>
+      <button type="button" title="Zoom In" onclick="vectorZoom(1.35)">+</button>
+      <button type="button" title="Zoom Out" onclick="vectorZoom(1 / 1.35)">−</button>
+      <button type="button" title="Reset Tamil Nadu View" onclick="viewFullTamilNadu()">TN</button>
+    </div>
+
+    <div id="mapTooltip" class="map-tooltip" hidden></div>
+
+    <div class="legend">
+      <strong id="legendTitle">Top Carrier Speed</strong>
+      <div><span class="dot" style="background:#22c55e;"></span> Fast (50+ Mbps)</div>
+      <div><span class="dot" style="background:#f59e0b;"></span> Moderate (15–49 Mbps)</div>
+      <div><span class="dot" style="background:#ef4444;"></span> Slow (&lt; 15 Mbps)</div>
+      <div class="legend-note">
+        White ring = College • Colored ring = District
+      </div>
+    </div>
+  </main>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
