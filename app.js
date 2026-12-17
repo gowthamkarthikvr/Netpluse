@@ -1,97 +1,49 @@
 const ALL_PLACES = [...TN_COLLEGES, ...TN_DISTRICTS];
 
 function buildDefaultTamilNaduData() {
-    alert("Geolocation is not supported by your browser.");
-    return;
-  }
-
-  const statusEl = document.getElementById("testStatus");
-  if (statusEl) {
-    statusEl.textContent = "Requesting high-accuracy GPS / device location...";
-  }
-
-  navigator.geolocation.getCurrentPosition(
-    (pos) => {
-      updatePin("My Current Campus / Location", pos.coords.latitude, pos.coords.longitude, 13, "college");
-      const { latitude, longitude, accuracy } = pos.coords;
-      const accuracyMeters = Math.round(accuracy);
-      const sourceNote = accuracyMeters <= 100
-        ? `High-accuracy GPS/Wi-Fi (±${accuracyMeters}m)`
-        : `Approximate network/Wi-Fi location (±${accuracyMeters}m)`;
-
-      updatePin("My Current Campus / Location", latitude, longitude, 13, "college");
-      if (statusEl) {
-        statusEl.textContent = `Located: ${latitude.toFixed(4)}°N, ${longitude.toFixed(4)}°E — ${sourceNote}`;
+  const records = [];
+  ALL_PLACES.forEach((p) => {
+    const fastPing = p.jio >= 130 ? 21 : 28;
+    records.push(
+      {
+        region: p.name, placeType: p.type, lat: p.lat, lng: p.lng, carrier: "Jio", tech: "5G",
+        down: p.jio, up: Number((p.jio * 0.17).toFixed(1)), ping: fastPing
+      },
+      {
+        region: p.name, placeType: p.type, lat: p.lat, lng: p.lng, carrier: "Airtel", tech: "5G",
+        down: p.airtel, up: Number((p.airtel * 0.19).toFixed(1)), ping: fastPing + 2
+      },
+      {
+        region: p.name, placeType: p.type, lat: p.lat, lng: p.lng, carrier: "Vi", tech: p.vi >= 40 ? "5G/4G" : "4G",
+        down: p.vi, up: Number((p.vi * 0.28).toFixed(1)), ping: fastPing + 16
+      },
+      {
+        region: p.name, placeType: p.type, lat: p.lat, lng: p.lng, carrier: "BSNL", tech: "4G",
+        down: p.bsnl, up: Number((p.bsnl * 0.35).toFixed(1)), ping: fastPing + 36
       }
-    },
-    () => {
-      alert("Could not get your GPS location. Please allow location permission in your browser.");
-    (err) => {
-      let msg = "Could not get your GPS location. Please allow location permission in your browser.";
-      if (err.code === err.PERMISSION_DENIED) {
-        msg = "Location permission denied. Enable location access in your browser & OS settings.";
-      } else if (err.code === err.POSITION_UNAVAILABLE) {
-        msg = "Location unavailable. Check that Windows/OS Location Services or Wi-Fi is turned on.";
-      } else if (err.code === err.TIMEOUT) {
-        msg = "Location request timed out. Try again or check your device location settings.";
-      }
-      if (statusEl) {
-        statusEl.textContent = msg;
-      }
-      alert(msg);
-    },
-    {
-      enableHighAccuracy: true,
-      timeout: 10000,
-      maximumAge: 0
-    }
-  );
-}const ALL_PLACES = [...TN_COLLEGES, ...TN_DISTRICTS];
-
-function buildDefaultTamilNaduData() {
-    alert("Geolocation is not supported by your browser.");
-    return;
-  }
-
-  const statusEl = document.getElementById("testStatus");
-  if (statusEl) {
-    statusEl.textContent = "Requesting high-accuracy GPS / device location...";
-  }
-
-  navigator.geolocation.getCurrentPosition(
-    (pos) => {
-      updatePin("My Current Campus / Location", pos.coords.latitude, pos.coords.longitude, 13, "college");
-      const { latitude, longitude, accuracy } = pos.coords;
-      const accuracyMeters = Math.round(accuracy);
-      const sourceNote = accuracyMeters <= 100
-        ? `High-accuracy GPS/Wi-Fi (±${accuracyMeters}m)`
-        : `Approximate network/Wi-Fi location (±${accuracyMeters}m)`;
-
-      updatePin("My Current Campus / Location", latitude, longitude, 13, "college");
-      if (statusEl) {
-        statusEl.textContent = `Located: ${latitude.toFixed(4)}°N, ${longitude.toFixed(4)}°E — ${sourceNote}`;
-      }
-    },
-    () => {
-      alert("Could not get your GPS location. Please allow location permission in your browser.");
-    (err) => {
-      let msg = "Could not get your GPS location. Please allow location permission in your browser.";
-      if (err.code === err.PERMISSION_DENIED) {
-        msg = "Location permission denied. Enable location access in your browser & OS settings.";
-      } else if (err.code === err.POSITION_UNAVAILABLE) {
-        msg = "Location unavailable. Check that Windows/OS Location Services or Wi-Fi is turned on.";
-      } else if (err.code === err.TIMEOUT) {
-        msg = "Location request timed out. Try again or check your device location settings.";
-      }
-      if (statusEl) {
-        statusEl.textContent = msg;
-      }
-      alert(msg);
-    },
-    {
-      enableHighAccuracy: true,
-      timeout: 10000,
-      maximumAge: 0
-    }
-  );
+    );
+  });
+  return records;
 }
+
+const STORAGE_KEY = "netpulse_tn_colleges_v5";
+let speedRecords = JSON.parse(localStorage.getItem(STORAGE_KEY)) || buildDefaultTamilNaduData();
+let selectedLocation = {
+  name: "KPR Institute of Engineering & Tech, Arasur",
+  placeType: "college",
+  lat: 11.0764,
+  lng: 77.1419
+};
+let activeCarrierFilter = "ALL";
+let activePlaceTypeFilter = "ALL";
+let mapMode = "satellite"; // "satellite" | "vector" (offline fallback)
+let leafletReady = false;
+
+let map = null;
+let layerGroup = null;
+let activeMarker = null;
+let searchRing = null;
+let activeTileLayer = null;
+let tileErrorCount = 0;
+
+// Built-in interactive TN vector canvas state (always works, even offline)
